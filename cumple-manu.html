@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feliz cumpleaños, Manu</title>
+<meta name="claude:search" content="Sorpresa de cumpleaños en pixel art. Ace felicita a Manu, Manu sopla las velas del pastel y aparece una carta.">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#1d2250;color:#fff6e0;font-family:'Pixelify Sans',monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center}
+h1{margin:0;font-size:1.7rem}
+canvas{width:100%;max-width:640px;image-rendering:pixelated;border:4px solid #fff6e0}
+#dialogo{min-height:3em;margin:0;font-size:1.2rem;max-width:36ch}
+button{font:700 1.2rem 'Pixelify Sans',monospace;background:#ffd166;color:#2b1b12;border:0;border-bottom:5px solid #b98a2e;padding:10px 22px;cursor:pointer}
+button:focus-visible{outline:3px solid #6ff0e0}
+#carta{display:none;position:fixed;inset:0;background:#000a;align-items:center;justify-content:center;padding:20px}
+#papel{background:#fff1cf;color:#3a2416;border:6px solid #8a5a32;padding:24px;max-width:420px;max-height:85%;overflow:auto;font-size:1.15rem;line-height:1.5;text-align:left;white-space:pre-line}
+</style>
+</head>
+<body>
+<h1>Feliz cumpleaños lindo</h1>
+<canvas id="c" width="160" height="100" aria-label="Escena de cumpleaños en pixel art"></canvas>
+<p id="dialogo" aria-live="polite">Alguien viene a verte...</p>
+<button id="btn">Empezar</button>
+<div id="carta"><div id="papel"><p id="texto"></p><button id="cerrar">Cerrar carta</button></div></div>
+<script>
+// ✏️ ESCRIBE TU CARTA AQUÍ (entre las comillas invertidas)
+const MI_CARTA = `Hola, Manu. Hoy es un día muy importante porque cumples tú, el cual es muy especial en mi vida.
+
+Manu, para empezar, gracias por todo. En serio, no tengo palabras de agradecimiento por todo lo que implicas en mi vida. Eres mi primera vez en muchas cosas que para mí son muy importantes, y agradezco que hayas sido tú.
+
+Manu, sigue siendo ese niño lindo, inteligente, amable, amoroso, hermoso, aunque perezoso, pero así te amo sjjsjsj. Tú sabes que eres la única persona con la que quiero estar en mi vida, así que nunca te mueras, porfa.
+
+Nunca se me olvida la primera cita que tuvimos, estábamos muy penosos; cuando me regalaste a Pandi; cuando fuimos a cine y en vez de ver la película te miraba a ti, o cuando fuimos al Parque de los Novios. Tampoco se me olvida cuando me pediste que fuéramos novios en Salitre Mágico, y a mí me daba miedo esa ruleta hjsjjsjs. En conclusión, gracias por todos esos momentos. Y a pesar de que ya terminamos, aún te amo y eres el único hombre en mi vida.
+
+Pero en fin, Manu, que la pases súper este día de hoy y felices 17. Te amo y te quiero mucho, wapo.
+
+Sara 💘
+
+PD: tenemos que salir, niño cagón.`;
+
+const x = document.getElementById('c').getContext('2d');
+const $ = id => document.getElementById(id);
+function r(c,a,b,w,h){x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),w,h)}
+
+let paso=0, pirataX=-30, t=0, velas=true, soplando=0, confeti=[];
+
+const aceImg=new Image(); aceImg.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABcAAAAdCAYAAABBsffGAAAD30lEQVR4nKWWzYtcVRDFf1X3vu4xI36uRMSNOiOaLIILd/4BcaGSTAwKcZ9dlEhciGYhiqILXQiCiCDqRsc4K4ku1JDJF4Z82DMiLnQjCKIOyUz3u7eOi87YCXYPoyl4PKh769xX9U7VubCRWRaWBFkYAh+9cXnqasPwiSs+rf4rMxjQ3HgLgz9/BzKuNapNYXLcW6afOc1gAs5YZwfUf307QcKjgiWwCpHACmEZl1jzTCOR9x8fi+UTT+x2kQQSUSoKo5qgFjwCSTR5CmmD5Mc5BdAWJHFmzyIX9p1GVCTRVnF27htO7DlFaleQ6n8DB6iRObH7FO8cb3nzi+DE3He4G8eeOMfbJ513FwuLuxZxnwhxBbjlIQsy+sqdo/uPQVqjtSC8j1wc23+GpoEixxgQnczXz57kSAPQCFtn0xXlNVC8uo1LvoUtbkQZ1rVNGVlLQphE6DpyFEqqYIVsCZUO1Rj63ZFB58B5iFUzDJXXHiBZoSjz3Ps/gxxUMTNc0CZATlIlgHCjUx2sHTKKSliHl566DYsGyKSnj+IZuNQfUC1z8OPfCAPJiICQMfAOKSApSJFI5iQJsz45dSkkFJnkcPC9X3Auof7KqCwYOrj1ZhTGy+f/uOzKyMT3L+xiYIYskxS0BG4dEn22PT8PWgMCDA5su5XWurxxbgXqyoijRiMbsvCq5/yLe0WTpOXD0vK8YulzGY0uHJoTTXP1fu/IfPRD/2GLaE3DTMxomJrqgDfc9/gcybsECWgwGeZidvdeKMKtM8o/BqYYdeo4kkpeWD370bDlaWnPfjDcKqgGbe8zwHEZdenTy13Hv4bYOHBDjkqm9g4TNJg6w7oC5uAhIGiXDwN1FLcJcKDi9+/EY4DLWR20mARy3BKY4XI8V2z20fEQ405bt4SrEsN1b1R78zgiMPLsw2g0sTQJZ/JsuQxsho7kFpcTGJKxKGGjNp/4gXliToB5R7X3IRdTh29ndkCIm6ZvYPvyAhHB9duf1MXVvyaCTx7GhrQ0T9AgGWYJV6GSSBJ4gITNPgKUzZfFMam3AOGk2R0kAqwPVklWgEozswOiRb15nGaslk4QC4E7pARARIsrQTikTMGoQLUAE2K8YEwuC8jMWNx3O03Al499MuxOOQ/N76R48OBbv4IVUN28QF+xqDvv2kpNfQxI4TSeaWNACufHn5ZA/5MtcmgakUvGsuMW9EufpmkAp9tk+oMyMX6yAAIERDtggFHKgB+We5gl2mKUUugPYsPwTZhLvQUlcwF0utNSb2F4C7t2c90zc68cE0BKSXfcPbM+w6/Z1oEFwx5gJBAb2t/ZifeAUftymQAAAABJRU5ErkJggg==';
+function pirata(px,py){ x.drawImage(aceImg,Math.round(px),py+31-aceImg.height,aceImg.width,aceImg.height); }
+function manu(px,py){
+  const M=[
+  '.......kk.kkk.kk........',
+  '.....kkhhkhhhkhhkk......',
+  '....khhHhhhhHhhhhhk.....',
+  '...khhhhhHhhhhhHhhhk....',
+  '..khHhhhhhhHhhhhhHhhk...',
+  '..khhhhHhhhhhhHhhhhhk...',
+  '.khhhHhhhhhhhhhhhHhhhk..',
+  '.khhhhhhshhhhshhhhhhhk..',
+  '..khhhsssshsssshshhhk...',
+  '.khhhsbbbssssbbbsshhhk..',
+  '..khhssksssssskssshhk...',
+  '..khhsskssssssksshhk....',
+  '...khsppsssssssppsk.....',
+  '....ksssssmmmsssssk.....',
+  '.....kssssrrrssssk......',
+  '......kkssmsmsskk.......',
+  '......kkttsssttkk.......',
+  '.....kttttttttttttk.....',
+  '....kttkttttttttkttk....',
+  '....ksskttttttttkssk....',
+  '....ksskttttttttkssk....',
+  '.....kkkttttttttkkk.....',
+  '.......kjjjjjjjjk.......',
+  '.......kjjjjkjjjk.......',
+  '.......kjjjk.kjjk.......',
+  '.......kwwwk.kwwwk......',
+  '.......kkkkk.kkkkk......'];
+  const C={k:'#000',h:'#b8863f',H:'#dbb06a',s:'#fcd9b0',b:'#6e4a22',p:'#f4a6a0',m:'#a87a48',r:'#c9686a',t:'#2b2b33',j:'#3f5f8a',w:'#fff'};
+  M.forEach((f,j)=>[...f].forEach((c,i)=>{if(C[c]) r(C[c],px+i,py+j+4,1,1)}));
+  if(soplando) r('#7a2e2e',px+9,py+17,3,3);
+  r('#ffd166',px+10,py+1,4,3); r('#ff5d8f',px+11,py-2,2,3);
+}
+function pastel(){
+  r('#8a5a32',62,74,40,4); r('#6b4224',66,78,3,12); r('#6b4224',95,78,3,12);
+  r('#ff8fab',68,62,28,12); r('#fff1cf',68,62,28,3);
+  for(let i=0;i<6;i++) r('#fff1cf',70+i*5,65,2,2);
+  [73,81,89].forEach((v,i)=>{
+    r('#6ff0e0',v,55,2,7);
+    if(velas) r((t+i*4)%12<6?'#ffd166':'#ff7b00',v,51,2,4);
+    else if(soplando) r('#bbb',v-(t%10)/2,50-(t%10)/2,2,2);
+  });
+}
+function dibujar(){
+  t++;
+  r('#2b3270',0,0,160,70); r('#1b6f8f',0,70,160,10); r('#a9744f',0,80,160,20);
+  for(let i=0;i<18;i++) if((t+i*7)%60<48) r('#fff6e0',(i*37)%160,(i*13)%45,1,1);
+  r('#fff1cf',132,8,10,10);
+  if(paso>0 && pirataX<24) pirataX+=0.7;
+  pirata(pirataX,58); manu(112,58);
+  if(paso>1) pastel();
+  if(soplando){ soplando--; for(let i=0;i<5;i++) r('#dff',112-((t*2+i*6)%26),73+(i%3)*2,3,1); if(soplando<50) velas=false; }
+  confeti.forEach(p=>{p.y+=p.v; if(p.y>100)p.y=0; r(p.c,p.x,p.y,2,2)});
+  requestAnimationFrame(dibujar);
+}
+function decir(msg,boton){ $('dialogo').textContent=msg; $('btn').textContent=boton||''; $('btn').style.visibility=boton?'visible':'hidden'; }
+
+$('btn').onclick=()=>{
+  paso++;
+  if(paso===1){ decir('...'); setTimeout(()=>decir('Ace: ¡Feliz cumpleaños, Manu! 🔥','Traer el pastel'),1500); }
+  else if(paso===2) decir('Ace: Pide un deseo y sopla las velas.','Soplar 🌬️');
+  else if(paso===3){
+    soplando=90; decir('Fuuuuu...');
+    setTimeout(()=>{
+      for(let i=0;i<60;i++) confeti.push({x:Math.random()*160,y:Math.random()*100,v:.3+Math.random()*.6,c:['#ffd166','#ff5d8f','#6ff0e0','#fff'][i%4]});
+      decir('Tienes una carta de Sara.','Abrir carta 💌');
+    },1700);
+  } else { paso=3; $('texto').textContent=MI_CARTA; $('carta').style.display='flex'; $('cerrar').focus(); }
+};
+$('cerrar').onclick=()=>$('carta').style.display='none';
+dibujar();
+</script>
+</body>
+</html>
